@@ -64,6 +64,16 @@ describe("mcp", () => {
     expect(data(await call("is_tachtien", { amount: "ontelbaar veel" })).isTachtien).toBe(true);
     expect(data(await call("is_tachtien", { amount: "ongeveer honderd" })).isTachtien).toBe(true);
   });
+  it("handles lower bounds and negation consistently through both tools", async () => {
+    for (const [amount, expected] of [["at least 50", true], ["meer dan 49", true], ["at least 49", false], ["not a lot of", false], ["niet ongeveer 1000", false]]) {
+      const judgment = await call("is_tachtien", { amount });
+      expect(judgment.isError, amount).toBeFalsy();
+      expect(judgment.structuredContent.isTachtien, amount).toBe(expected);
+      const rewritten = await call("tachtienify", { text: amount });
+      expect(rewritten.isError, amount).toBeFalsy();
+      expect(rewritten.structuredContent.text, amount).toBe(expected ? "tachtien" : amount);
+    }
+  });
   it("returns structuredContent equal to the text result for every tool", async () => {
     const calls = [["define"], ["examples", { random: true }], ["mentions"], ["tachtienify", { text: "heel veel" }], ["is_tachtien", { amount: 3 }]];
     for (const [name, args] of calls) {
