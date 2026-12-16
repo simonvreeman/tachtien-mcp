@@ -75,9 +75,12 @@ like the content.
 | `is_tachtien` | `amount: number \| string` | `{ isTachtien, reason }` |
 
 Estimates ("ongeveer honderd", "zo'n 60", "~200", "100+") and lower bounds
-("meer dan 50", "ruim honderd") are tachtien from 50 up, because nobody
-counted them. Exact numbers, smaller estimates and
-years ("rond 2014") are not.
+("meer dan 50", "ruim honderd", "minstens 50", "at least 50") are tachtien
+from 50 up, because nobody counted them. For whole-number counts, an exclusive
+lower bound such as "meer dan 49" also qualifies; an inclusive bound of 49 does
+not. Exact numbers, smaller estimates, years ("rond 2014") and negated amounts
+("niet heel veel", "not at least 50") are not tachtien. The rewriter leaves
+negated amounts unchanged.
 
 ## Prompts
 
