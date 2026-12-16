@@ -27,8 +27,8 @@ export const APPROX_MIN = 50;
 export const APPROX_BEFORE = [
   "ongeveer", "zo'n", "zo’n", "rond", "rond de", "rondom de", "circa", "ca.", "ruim", "dik", "bijna",
   "pakweg", "grofweg", "ruwweg", "naar schatting", "een stuk of", "om en nabij", "om en nabij de",
-  "plusminus", "meer dan", "about", "around", "roughly", "approximately", "approx.", "nearly",
-  "almost", "more than", "upwards of", "well over", "give or take", "~", "±", "≈",
+  "plusminus", "meer dan", "minstens", "ten minste", "minimaal", "about", "around", "roughly", "approximately", "approx.", "nearly",
+  "almost", "more than", "at least", "upwards of", "well over", "give or take", "~", "±", "≈",
 ];
 
 // Also tachtien when asked, but not phrases to replace inside a sentence.
@@ -68,10 +68,14 @@ const CONNECTORS = ["en", "ën", "and"];
 const REPLACE_RE = phraseRegex(VAGUE_AMOUNTS, "giu");
 const VAGUE_RE = phraseRegex([...VAGUE_AMOUNTS, ...ALSO_TACHTIEN], "iu");
 const NEGATION_RE = phraseRegex(["niet", "geen", "nee", "nooit", "allesbehalve", "not", "no", "never"], "iu");
+// A negation applies within its clause, not across punctuation or a contrast.
+const CLAUSE_BREAK_RE = /[.!?;,:\r\n]|(?<![\p{L}\p{N}])(?:maar|doch|but|however)(?![\p{L}\p{N}])/iu;
+const isNegated = (s, start) => NEGATION_RE.test(s.slice(0, start).split(CLAUSE_BREAK_RE).at(-1));
 // A marker right before a number, at the end of the text in front of it,
 // maybe with an article or "one": "ongeveer een miljoen", "about a hundred",
 // "about one hundred" ("one" alone never starts a number, see LONE_ARTICLES).
-const APPROX_BEFORE_RE = new RegExp(`(?<![\\p{L}\\p{N}])(?:${alternation(APPROX_BEFORE)})(?:\\s+(?:een|één|a|an|one))?\\s*$`, "iu");
+const APPROX_BEFORE_RE = new RegExp(`(?<![\\p{L}\\p{N}])(${alternation(APPROX_BEFORE)})(?:\\s+(?:een|één|a|an|one))?\\s*$`, "iu");
+const STRICT_LOWER_BOUND_RE = /^(?:meer\s+dan|more\s+than|ruim|dik|well\s+over)$/iu;
 // Markers that also go with a date: "rond 2014" is a year, "ruim 2000" an amount.
 const DATE_MARKER_RE = /^(?:rond|circa|ca\.|around)$/i;
 // A count word after the number beats a date marker: "rond 1500 man" is an amount.
@@ -157,7 +161,8 @@ function readNumber(s, i) {
 
 /**
  * Every number in `s`, in order, as { start, end, value, approx, year }. For
- * an estimate, start and end include the marker ("ongeveer", "+"). A year
+ * an estimate, start and end include the marker ("ongeveer", "+").
+ * strictLowerBound distinguishes "meer dan 49" from "minstens 49". A year
  * after a date marker ("rond 2014", "around 2010") is a date, not an estimate.
  */
 function findAmounts(s) {
@@ -175,7 +180,8 @@ function findAmounts(s) {
     const approx = Boolean(before || after) && !year;
     if (approx && before) start -= before[0].length;
     if (approx && after) end += after[0].length;
-    amounts.push({ start, end, value: num.value, approx, year });
+    const strictLowerBound = STRICT_LOWER_BOUND_RE.test(before?.[1] ?? "");
+    amounts.push({ start, end, value: num.value, approx, year, strictLowerBound });
     i = num.end;
   }
   return amounts;
@@ -186,21 +192,27 @@ const recase = (match) => {
   return match[0] === match[0].toUpperCase() && match[0] !== match[0].toLowerCase() ? "Tachtien" : "tachtien";
 };
 
+// An exclusive lower bound of 49 implies at least 50 for whole-number counts.
+// Fractional bounds retain the ordinary threshold; we do not round them up.
+const isLargeEstimate = (a) => a.approx && (
+  a.value >= APPROX_MIN || (a.strictLowerBound && Number.isInteger(a.value) && a.value === APPROX_MIN - 1)
+);
+
 /**
  * Replace vague large amounts and large estimates in `text` with "tachtien"
- * ("Tachtien" when the match starts with a capital). Exact numbers stay.
+ * ("Tachtien" when the match starts with a capital). Exact and negated amounts stay.
  * @param {string} text
  * @returns {{ text: string, replacements: number, replaced: { text: string, index: number }[] }}
  */
 export function tachtienify(text) {
   const spans = [
     ...[...text.matchAll(REPLACE_RE)].map((m) => ({ start: m.index, end: m.index + m[0].length })),
-    ...findAmounts(text).filter((a) => a.approx && a.value >= APPROX_MIN),
+    ...findAmounts(text).filter(isLargeEstimate),
   ].sort((a, b) => a.start - b.start || b.end - a.end);
   let out = "", last = 0;
   const replaced = [];
   for (const { start, end } of spans) {
-    if (start < last) continue;
+    if (start < last || isNegated(text, start)) continue;
     const match = text.slice(start, end);
     out += text.slice(last, start) + recase(match);
     replaced.push({ text: match, index: start });
@@ -234,7 +246,7 @@ export function isTachtien(amount) {
   const vague = s.match(VAGUE_RE);
   if (vague) {
     // Only a negation in front counts: "geen idee" and "weet ik niet" carry their own.
-    if (NEGATION_RE.test(s.slice(0, vague.index))) return negated(vague[0]);
+    if (isNegated(s, vague.index)) return negated(vague[0]);
     return { isTachtien: true, reason: `Ja, "${vague[0]}" is ontelbaar veel, en dat is precies tachtien.` };
   }
   if (/^-infinity$/i.test(s)) return { isTachtien: false, reason: counted(s, -Infinity) };
@@ -244,8 +256,8 @@ export function isTachtien(amount) {
   const phrase = s.slice(a.start, a.end);
   if (a.year) return { isTachtien: false, reason: `Nee, ${phrase} klinkt als een jaartal, en jaartallen tellen we gewoon.` };
   if (!a.approx) return { isTachtien: false, reason: counted(s, a.value) };
-  if (NEGATION_RE.test(s.slice(0, a.start))) return negated(phrase);
-  if (a.value < APPROX_MIN) return { isTachtien: false, reason: `Nee, "${phrase}" is wel geschat, maar niet veel. Tachtien is ontelbaar veel.` };
+  if (isNegated(s, a.start)) return negated(phrase);
+  if (!isLargeEstimate(a)) return { isTachtien: false, reason: `Nee, "${phrase}" is wel geschat, maar niet veel. Tachtien is ontelbaar veel.` };
   return { isTachtien: true, reason: `Ja, "${phrase}" is geschat, niet geteld. Wie schat, telt niet, en dat is precies tachtien.` };
 }
 
