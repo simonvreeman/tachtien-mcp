@@ -31,6 +31,9 @@ projects:
 
 ## ChatGPT
 
+Open the [Tachtien plugin in ChatGPT](https://chatgpt.com/plugins/Plugin_66c6e9bb11e081919b06373ad8baff79).
+If you do not have access to the plugin, you can add the MCP server manually.
+
 In ChatGPT on the web: open **Plugins**, choose **+** and then **Add custom
 MCP server**. Name it, for example, `Tachtien`, enter
 `https://mcp.tachtien.nl/mcp` as the endpoint, choose no authentication and
@@ -75,9 +78,12 @@ like the content.
 | `is_tachtien` | `amount: number \| string` | `{ isTachtien, reason }` |
 
 Estimates ("ongeveer honderd", "zo'n 60", "~200", "100+") and lower bounds
-("meer dan 50", "ruim honderd") are tachtien from 50 up, because nobody
-counted them. Exact numbers, smaller estimates and
-years ("rond 2014") are not.
+("meer dan 50", "ruim honderd", "minstens 50", "at least 50") are tachtien
+from 50 up, because nobody counted them. For whole-number counts, an exclusive
+lower bound such as "meer dan 49" also qualifies; an inclusive bound of 49 does
+not. Exact numbers, smaller estimates, years ("rond 2014") and negated amounts
+("niet heel veel", "not at least 50") are not tachtien. The rewriter leaves
+negated amounts unchanged.
 
 ## Prompts
 

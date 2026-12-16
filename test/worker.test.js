@@ -27,6 +27,8 @@ describe("worker", () => {
     expect(html).toContain('<meta property="og:title"');
     expect(html).toContain('<link rel="icon" href="https://tachtien.nl/favicon.svg"');
     expect(html).toContain('href="https://tachtien.nl/privacy"');
+    expect(html).toContain('href="https://claude.ai/directory/tachtien"');
+    expect(html).toContain('href="https://chatgpt.com/plugins/Plugin_66c6e9bb11e081919b06373ad8baff79">Tachtien-plugin in ChatGPT</a>');
     expect(html).toContain("<h3>Cursor</h3>");
     expect(html).toContain('"tachtien": { "url": "https://mcp.tachtien.nl/mcp" }');
     expect(html).toContain('Gemaakt door <a href="https://vreeman.com">Simon Vreeman</a>');

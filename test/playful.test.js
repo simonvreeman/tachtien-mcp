@@ -49,6 +49,29 @@ describe("tachtienify", () => {
       expect(tachtienify(t).text, t).toBe(t);
     }
   });
+  it.each(["at least 50", "at least one hundred", "minstens vijftig", "ten minste 50", "minimaal 50", "meer dan 49", "more than forty-nine", "ruim 49", "well over 49"])("replaces the large lower bound %s", (amount) => {
+    expect(isTachtien(amount).isTachtien).toBe(true);
+    expect(tachtienify(amount)).toEqual({ text: "tachtien", replacements: 1, replaced: [{ text: amount, index: 0 }] });
+  });
+  it.each(["at least 49", "minstens 49", "meer dan 48", "more than 48", "meer dan 49,5", "ongeveer 49", "49+"])("leaves the small estimate %s alone", (amount) => {
+    expect(isTachtien(amount)).toEqual({ isTachtien: false, reason: expect.stringContaining("niet veel") });
+    expect(tachtienify(amount)).toEqual({ text: amount, replacements: 0, replaced: [] });
+  });
+  it.each(["niet heel veel mensen", "not a lot of people", "niet ongeveer 1000", "not at least 50", "geen honderden bezoekers", "niet meer dan 49", "no more than 50"])("preserves the negated amount %s", (amount) => {
+    expect(isTachtien(amount)).toEqual({ isTachtien: false, reason: expect.stringContaining("zelf") });
+    expect(tachtienify(amount)).toEqual({ text: amount, replacements: 0, replaced: [] });
+  });
+  it("only skips negated quantities in the relevant clause and keeps original offsets", () => {
+    const text = "Niet heel veel mensen, maar honderden fietsen. Not a lot of cars; at least 50 buses.";
+    expect(tachtienify(text)).toEqual({
+      text: "Niet heel veel mensen, maar tachtien fietsen. Not a lot of cars; tachtien buses.",
+      replacements: 2,
+      replaced: [{ text: "honderden", index: text.indexOf("honderden") }, { text: "at least 50", index: text.indexOf("at least 50") }],
+    });
+    expect(tachtienify("niet ongeveer 100 maar ongeveer 200").text).toBe("niet ongeveer 100 maar tachtien");
+    expect(tachtienify("no idea; countless people").text).toBe("no idea; tachtien people");
+    expect(isTachtien("not yesterday, about 50 people").isTachtien).toBe(true);
+  });
 });
 
 describe("isTachtien", () => {
@@ -92,7 +115,7 @@ describe("isTachtien", () => {
     }
   });
   it("rejects small estimates, negated estimates and years", () => {
-    for (const a of ["zo'n 18 man", "ongeveer 3,5 liter", "zo'n 30 man", "meer dan 49", "rond de twintig"]) {
+    for (const a of ["zo'n 18 man", "ongeveer 3,5 liter", "zo'n 30 man", "rond de twintig"]) {
       expect(isTachtien(a), a).toEqual({ isTachtien: false, reason: expect.stringContaining("niet veel") });
     }
     expect(isTachtien("niet ongeveer honderd").reason).toContain("zelf");
