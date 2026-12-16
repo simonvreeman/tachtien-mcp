@@ -135,6 +135,8 @@ const PAGE = layout({
       <h3>Endpoint</h3>
       <pre>${ENDPOINT}</pre>
       <p class="note">Streamable HTTP, zonder login.</p>
+      <h3>Claude</h3>
+      <p>Voeg Tachtien toe vanuit de <a href="https://claude.ai/directory/tachtien">Claude-directory</a>.</p>
       <h3>Claude Code</h3>
       <pre class="cmd">claude mcp add --transport http tachtien ${ENDPOINT}</pre>
       <h3>Cursor</h3>
@@ -145,6 +147,7 @@ const PAGE = layout({
   }
 }</pre>
       <h3>ChatGPT (op het web)</h3>
+      <p>Open de <a href="https://chatgpt.com/plugins/Plugin_66c6e9bb11e081919b06373ad8baff79">Tachtien-plugin in ChatGPT</a>. Heb je geen toegang tot de plugin? Voeg de MCP-server dan handmatig toe:</p>
       <ol>
         <li>Open <strong>Plugins</strong>, kies <strong>+</strong> en daarna <strong>Add custom MCP server</strong>.</li>
         <li>Geef de server bijvoorbeeld de naam <code>Tachtien</code> en vul als endpoint <code>${ENDPOINT}</code> in.</li>
