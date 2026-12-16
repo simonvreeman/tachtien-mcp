@@ -31,6 +31,9 @@ projects:
 
 ## ChatGPT
 
+Open the [Tachtien plugin in ChatGPT](https://chatgpt.com/plugins/Plugin_66c6e9bb11e081919b06373ad8baff79).
+If you do not have access to the plugin, you can add the MCP server manually.
+
 In ChatGPT on the web: open **Plugins**, choose **+** and then **Add custom
 MCP server**. Name it, for example, `Tachtien`, enter
 `https://mcp.tachtien.nl/mcp` as the endpoint, choose no authentication and
